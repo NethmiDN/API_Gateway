@@ -1,15 +1,46 @@
 # API Gateway
 
-A Spring Boot application that acts as an API gateway using Spring Cloud Gateway. It is configured to register with a Eureka discovery server and optionally load external configuration from a Spring Cloud Config Server.
+Centralized API gateway for the enterprise cloud microservice ecosystem. The gateway is built with Spring Cloud Gateway and acts as the single entry point for client traffic, reverse-proxying requests to downstream services discovered through Eureka.
 
-## Project Overview
+## Project Information
 
-This service is the entry point for routing client requests to backend microservices. It provides:
+| Field | Details |
+| :--- | :--- |
+| Student Name | Nethmi Nanayakkara |
+| Student ID | 241722047 |
+| GCP Project ID | `nethmi-project` |
+| Module | ITS 2130 - Enterprise Cloud Architecture |
+| Component Role | Unified Entry Point & Reverse Proxy |
 
-- API routing through Spring Cloud Gateway
-- Service discovery integration with Eureka
-- Externalized configuration via Spring Cloud Config
-- Spring Boot 3.4 / Java 21 baseline
+## Overview
+
+This gateway sits in front of the microservice ecosystem and is responsible for:
+
+- dynamic request routing through Spring Cloud Gateway
+- service discovery integration with Eureka
+- centralized CORS policy for the React frontend
+- externalized configuration through Spring Cloud Config
+- health-check exposure for load balancer probes
+
+## Architecture
+
+The intended deployment model is:
+
+1. Google Cloud External HTTP(S) Load Balancer receives client traffic.
+2. Requests are forwarded to the API Gateway running on Google Compute Engine instances in a Regional Managed Instance Group.
+3. The gateway resolves downstream services through Eureka using `lb://SERVICE-NAME` routes.
+4. Configuration values can be supplied by Spring Cloud Config Server.
+
+## Route Mapping
+
+The gateway is designed to support the following route patterns:
+
+| Path Pattern | Target Microservice | Route Type | Description |
+| :--- | :--- | :--- | :--- |
+| `/api/users/**` | `lb://USER-SERVICE` | Load-Balanced | User and profile requests |
+| `/api/events/**` | `lb://EVENT-SERVICE` | Load-Balanced | Destination and travel event requests |
+| `/api/media/**` | `lb://MEDIA-SERVICE` | Load-Balanced | Binary upload and media metadata requests |
+| `/actuator/health` | Local Actuator | Diagnostic | Health check endpoint for load balancer probes |
 
 ## Technology Stack
 
@@ -20,31 +51,9 @@ This service is the entry point for routing client requests to backend microserv
 - Spring Cloud Config Client
 - Maven
 
-## Project Structure
-
-```text
-api-gateway/
-├── src/
-│   ├── main/
-│   │   ├── java/
-│   │   │   └── com/example/apigateway/
-│   │   │       └── ApiGatewayApplication.java
-│   │   └── resources/
-│   │       └── application.yml
-│   └── test/
-│       └── java/
-│           └── com/example/apigateway/
-│               └── ApiGatewayApplicationTests.java
-├── pom.xml
-├── mvnw
-├── mvnw.cmd
-├── HELP.md
-└── README.md
-```
-
 ## Configuration
 
-The application configuration is defined in `src/main/resources/application.yml`.
+The application uses `src/main/resources/application.yml` for bootstrap configuration.
 
 Current settings:
 
@@ -56,56 +65,64 @@ spring:
     import: optional:configserver:http://localhost:8888
 ```
 
-This means the app will:
+This configuration:
 
-- register itself as `api-gateway`
-- try to connect to a Spring Cloud Config Server at `http://localhost:8888`
-- continue running even if the config server is not available, because the import is marked as optional
+- names the application `api-gateway`
+- attempts to load runtime settings from `http://localhost:8888`
+- continues startup even when the config server is unavailable because the import is optional
 
 ## Prerequisites
 
-Before running the project, ensure you have:
+Before running the project locally, ensure you have:
 
-- Java 21 or later
-- Maven 3.9+
-- A running Eureka server
-- An optional Spring Cloud Config server at `http://localhost:8888`
+- JDK 21 or later
+- Apache Maven 3.8+ or the included Maven wrapper
+- Eureka Registry Server available on `localhost:8761`
+- Optional Spring Cloud Config Server on `localhost:8888`
 
-## Run the Application
+## Run Locally
 
-### Using Maven
-
-```bash
-./mvnw spring-boot:run
-```
-
-On Windows:
+### Windows
 
 ```powershell
 mvnw.cmd spring-boot:run
 ```
 
-### Build the project
+### macOS / Linux
+
+```bash
+./mvnw spring-boot:run
+```
+
+## Build
 
 ```bash
 ./mvnw clean package
 ```
 
-## Run Tests
+## Test
 
 ```bash
 ./mvnw test
 ```
 
+## Project Structure
+
+```text
+api-gateway/
+├── src/
+│   ├── main/
+│   │   ├── java/com/example/apigateway/ApiGatewayApplication.java
+│   │   └── resources/application.yml
+│   └── test/
+│       └── java/com/example/apigateway/ApiGatewayApplicationTests.java
+├── pom.xml
+├── mvnw
+├── mvnw.cmd
+├── HELP.md
+└── README.md
+```
+
 ## Notes
 
-This project is a minimal gateway starter and is ready to be extended with:
-
-- route definitions for downstream services
-- filters for authentication, logging, and rate limiting
-- resilience and circuit-breaker policies
-- service-specific route configuration
-
-## License
-
-This project does not currently include a license file. Add one if you plan to distribute the project publicly.
+The current codebase contains the gateway bootstrap application, Eureka client enablement, and config-server bootstrap wiring. Route predicates, CORS policy, and advanced gateway filters can be added as the next implementation step.
